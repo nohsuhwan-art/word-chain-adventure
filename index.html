@@ -146,6 +146,10 @@ img.bgimg.port{display:none}@media (orientation:portrait){img.bgimg.land{display
 .v10name{font-size:clamp(34px,10vw,60px)!important;-webkit-text-stroke:8px #0b2a52}
 #title .tl-logo{display:flex;flex-direction:column;align-items:center;gap:0}
 @media(orientation:landscape) and (max-height:620px){.v10name{font-size:clamp(26px,6.5vh,40px)!important}}
+#setTabs.tabs{flex-wrap:wrap;overflow-x:visible;gap:5px;padding:2px 0 6px}
+#setTabs.tabs button{flex:1 1 calc(25% - 5px);min-width:0;min-height:36px;padding:3px 2px;font-size:15px;white-space:nowrap}
+@media (orientation:landscape){#setTabs.tabs button{flex-basis:calc(16.66% - 5px);min-height:32px;font-size:14px}}
+@media (orientation:portrait) and (max-width:380px){#nav.navbar button{font-size:11px;letter-spacing:-.6px}}
 </style>
 </head>
 <body>
@@ -196419,7 +196423,11 @@ function openLearn(after){const L=learnData();if(!L.length){if(!after)say('단�
   const dn=e.target.closest('#lDone');if(dn&&!dn.disabled){clearInterval(tmr);S.gems=(S.gems||0)+1;save();SFX.good();sh.classList.remove('on','learnlock');say('보석 하나 받았어! 다음에 또 공부하자!');if(typeof renderHome==='function'&&$('#home').classList.contains('on'))renderHome()}};
  say(after?'게임 끝! 단어 카드 다섯 개를 눌러서 뜻을 들어 봐!':'단어 카드를 눌러 봐! 뜻을 읽어 줄게.');
 }
-function learnAfterGame(){if(S.opt.learnAfter===false)return;const g=B&&B.gen;setTimeout(()=>{if(B&&B.gen!==g)return;if(!$('#result').classList.contains('on'))return;if($('#sheet').classList.contains('on'))return;openLearn(true)},3800)}
+let LP=null,LPres=null,LPopen=false;
+function lpOpen(){if(!LP)return;if(!$('#result').classList.contains('on')){LP=null;return}if($('#sheet').classList.contains('on'))return;LP=null;LPopen=true;openLearn(true)}
+function learnAfterGame(){if(S.opt.learnAfter===false)return;LP={g:B&&B.gen};LPres=null;setTimeout(lpOpen,1800)}
+new MutationObserver(()=>{if($('#sheet').classList.contains('on'))return;if(LPopen){LPopen=false;if(LPres){const r=LPres;LPres=null;const b=$('#resBox').querySelector(`[data-r="${r}"]`);if(b)setTimeout(()=>b.click(),150)}return}if(LP)setTimeout(lpOpen,400)}).observe(document.getElementById('sheet'),{attributes:true,attributeFilter:['class']});
+document.getElementById('resBox').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b||!LP)return;e.stopImmediatePropagation();e.preventDefault();LPres=b.dataset.r;LP=null;LPopen=true;openLearn(true)},true);
 function openWords(){const ws=Object.keys(S.words).sort((a,b)=>S.words[b]-S.words[a]);const td=ws.filter(w=>S.wfirst[w]===today());sheet(`<h2>단어 도감 (${ws.length}개)</h2>${td.length?`<h3 style="margin:4px 0;font-weight:400">오늘 새로 쓴 단어 ${td.length}개</h3><div class="words" style="margin-bottom:10px">${td.map(w=>`<span class="nw">★${esc(w)}</span>`).join('')}</div><h3 style="margin:4px 0;font-weight:400">전체 단어</h3>`:''}${ws.length?`<div class="words">${ws.map(w=>`<span>${esc(w)}${S.words[w]>1?' ×'+S.words[w]:''}</span>`).join('')}</div>`:'<p style="text-align:center;font-size:18px">대결에서 말한 단어가 여기에 모여요!</p>'}`)}
 function openRec(){const r=S.rec;sheet(`<h2>내 기록</h2><div class="recs"><div><span>대결 횟수</span><span>${r.plays}번</span></div><div><span>이긴 횟수</span><span>${r.wins}번</span></div><div><span>모은 별</span><span>${totalStars()} / 60</span></div><div><span>말한 단어</span><span>${r.total}개</span></div><div><span>가장 긴 단어</span><span>${esc(r.longest||'-')}</span></div><div><span>최고 콤보</span><span>${r.best}연속</span></div><div><span>아빠와 대결</span><span>${r.pvpW||0}승 ${r.pvpL||0}패</span></div><div><span>총 대결 시간</span><span>${Math.round(r.time/60)}분</span></div></div>`)}
 function openSettings(){const o=S.opt;sheet(`<h2>설정</h2><div class="tog"><span>효과음</span><button data-o="sound" class="${o.sound?'on':''}">${o.sound?'켜짐':'꺼짐'}</button></div><div class="tog"><span>음성 안내</span><button data-o="voice" class="${o.voice?'on':''}">${o.voice?'켜짐':'꺼짐'}</button></div><div style="font-size:18px;padding:8px 4px 0">안내 목소리${VOICES.length?'':' (이 기기에는 한국어 목소리가 없어요)'}</div><div class="vrow" id="vSel">${VOICES.map((v,i)=>`<button data-v="${i}" class="${VOICE===v?'on':''}">목소리 ${i+1}</button>`).join('')}</div><div style="font-size:18px;padding:4px">몬스터 목소리 들어보기</div><div class="vrow" id="vTest">${M.map((m,i)=>`<button data-m="${i}">${m.n}</button>`).join('')}</div><div class="tog"><span>게임 끝나면 단어 공부</span><button data-o="learnAfter" class="${o.learnAfter!==false?'on':''}">${o.learnAfter!==false?'켜짐':'꺼짐'}</button></div><div class="tog"><span>부모용: 모든 스테이지 열기</span><button data-o="all" class="${o.all?'on':''}">${o.all?'켜짐':'꺼짐'}</button></div><div class="tog"><span>기록 처음부터</span><button id="resetB" style="border-color:#e5484d">지우기</button></div><p style="font-size:14px;color:#6b4a2a">마이크가 안 되면 크롬 브라우저에서 열어 주세요. 안 될 때는 '글자로' 버튼으로 입력할 수 있어요.</p>`);
